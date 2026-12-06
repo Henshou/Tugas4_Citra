@@ -1,0 +1,32 @@
+[project]
+name = "tugas4"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Henshou", email = "gerrardgrs@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "joblib>=1.6.0",
+    "matplotlib>=3.11.2",
+    "numpy>=2.4.6",
+    "opencv-python>=5.1.0.95",
+    "pandas>=3.1.2",
+    "scikit-image>=0.26.0",
+    "scikit-learn>=1.9.1",
+    "ultralytics>=8.4.228",
+]
+
+[project.scripts]
+tugas4 = "tugas4:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
