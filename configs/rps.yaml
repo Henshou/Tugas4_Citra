@@ -1,0 +1,9 @@
+train: train/images
+val: valid/images
+test: test/images
+nc: 3
+names:
+- paper
+- rock
+- scissors
+path: C:\Users\Gerrard\semester_7\citra\Tugas4_Citra\data\rock-paper-scissors
