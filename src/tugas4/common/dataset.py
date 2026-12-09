@@ -16,5 +16,5 @@ def iter_split(root: str, split: str):
         if img_path.suffix.lower() not in IMG_EXT:
             continue
         label_path = root / split / "labels" / (img_path.stem + ".txt")
-        class_id = int(label_path.read_text().split()[0])  # 1 bbox per citra
+        class_id = int(label_path.read_text().split()[0])  
         yield cv2.imread(str(img_path)), class_id
