@@ -13,13 +13,17 @@ dependencies = [
     "numpy>=2.4.6",
     "opencv-python>=5.1.0.95",
     "pandas>=3.1.2",
+    "pyyaml>=6.0.4",
     "scikit-image>=0.26.0",
     "scikit-learn>=1.9.1",
+    "torch>=2.15.0",
+    "torchvision>=0.29.2",
     "ultralytics>=8.4.228",
 ]
 
 [project.scripts]
 tugas4 = "tugas4:main"
+evaluate = "tugas4.eval.test_eval:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -30,3 +34,12 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cuda", marker = "sys_platform == 'win32'" }
+torchvision = { index = "pytorch-cuda", marker = "sys_platform == 'win32'" }
+
+[[tool.uv.index]]
+name = "pytorch-cuda"
+url = "https://download.pytorch.org/whl/cu132"
+explicit = true
