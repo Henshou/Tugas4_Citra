@@ -6,7 +6,8 @@ import cv2
 import numpy as np
 from PIL import Image, ImageTk
 
-from tugas4.common.types import Prediction
+from tugas4.classic_cards.model import CardClassic
+from tugas4.classic_rps.model import RPSClassic
 from tugas4.yolo.predict import YoloPredict
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -14,26 +15,17 @@ PROBLEMS = {"RPS": "rps", "Kartu Remi": "cards"}
 METHODS = {"Klasik": "classic", "YOLO": "yolo"}
 PANEL = 420  
 
-
-class StubPredictor:
-    """Pengganti sementara untuk metode yang belum selesai."""
-    def __init__(self, name): self.name = name
-    def load(self): pass
-    def predict(self, image):
-        return Prediction(label=f"belum tersedia ({self.name})", visuals={"input": image})
-
-
 def build_predictor(problem: str, method: str):
     if method == "yolo":
         return YoloPredict(str(ROOT / "models" / f"{problem}_yolo.pt"))  
-    try:  
+    if method == "classic":
         if problem == "rps":
-            from tugas4.rps_classic.predict import RPSClassic as Cls
+            return RPSClassic.load(str(ROOT / "models" / "classic_rps.joblib"))
+        elif problem == "cards":
+            return CardClassic.load(str(ROOT / "models" / "classic_cards.joblib"))
         else:
-            from tugas4.cards_classic.predict import CardsClassic as Cls
-        return Cls()
-    except ImportError:
-        return StubPredictor(f"{problem} klasik")
+            raise ValueError(f"Unknown problem: {problem}")
+    raise ValueError(f"Unknown method: {method}")
 
 
 def to_photo(bgr: np.ndarray) -> ImageTk.PhotoImage:
@@ -94,7 +86,8 @@ class App(tk.Tk):
         if key not in self.cache:
             self.result.set("Memuat model..."); self.update_idletasks()
             p = build_predictor(*key)
-            p.load()            
+            if key[1] == "yolo":
+                p.load()
             self.cache[key] = p
         return self.cache[key]
 
