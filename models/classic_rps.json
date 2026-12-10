@@ -1,11 +1,56 @@
 {
-  "best_C": 0.1,
-  "valid_acc": {
-    "0.003": 0.4057971014492754,
-    "0.01": 0.43478260869565216,
-    "0.03": 0.427536231884058,
-    "0.1": 0.4492753623188406
+  "best_C": 0.03,
+  "cfg": {
+    "max_side": 320,
+    "scales": [
+      0.85,
+      1.15
+    ],
+    "stride_frac": 0.35,
+    "vote_iou": 0.4,
+    "vote_topk": 10,
+    "lam_prior": 0.05,
+    "lam_face": 1.0,
+    "lam_rel": 0.5,
+    "bg_weight": 1.0,
+    "min_hog": 0.0,
+    "refine": true,
+    "refine_top": 5,
+    "prior_clip": -6.0,
+    "face_overlap_full": 0.5
   },
+  "valid": {
+    "0.01": {
+      "loc_iou50_tanpa_prior": 0.3115942028985507,
+      "loc_iou50_dengan_prior": 0.5,
+      "lam_prior": 0.0,
+      "lam_face": 1.0,
+      "lam_rel": 0.5,
+      "bg_weight": 0.5,
+      "min_hog": 0.0,
+      "refine": true,
+      "acc_valid_final": 0.6521739130434783,
+      "loc_iou50_final": 0.4855072463768116,
+      "acc_tanpa_refine": 0.5072463768115942,
+      "acc_dengan_refine": 0.6521739130434783
+    },
+    "0.03": {
+      "loc_iou50_tanpa_prior": 0.3188405797101449,
+      "loc_iou50_dengan_prior": 0.4855072463768116,
+      "lam_prior": 0.05,
+      "lam_face": 1.0,
+      "lam_rel": 0.5,
+      "bg_weight": 1.0,
+      "min_hog": 0.0,
+      "refine": true,
+      "acc_valid_final": 0.6739130434782609,
+      "loc_iou50_final": 0.5,
+      "acc_tanpa_refine": 0.5507246376811594,
+      "acc_dengan_refine": 0.6739130434782609
+    }
+  },
+  "cls_C": 1.0,
+  "cls_crop_gt_valid_acc": 0.9420289855072463,
   "anchors": [
     [
       161.3222198486328,
@@ -29,5 +74,5 @@
     "rock",
     "scissors"
   ],
-  "n_train_features": 16905
+  "n_rel_prior_points": 436
 }

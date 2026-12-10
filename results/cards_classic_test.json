@@ -1,0 +1,10 @@
+{
+  "method": "classic",
+  "split": "test",
+  "n_images": 520,
+  "accuracy": 0.875,
+  "macro_f1": 0.8759040523746405,
+  "n_failed": 0,
+  "time_ms_mean": 52.36244230769231,
+  "time_ms_median": 51.37
+}
