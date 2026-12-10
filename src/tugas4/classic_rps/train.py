@@ -1,4 +1,14 @@
+"""Pelatihan metode klasik RPS.
+
+    uv run python -m tugas4.classic_rps.train --data data/rock-paper-scissors
+
+- TRAIN  : positif (crop bbox + jitter + flip) dan negatif (window latar) +
+           hard-negative mining -> melatih LinearSVC.
+- VALID  : hanya untuk memilih C (tidak dipakai melatih/mining).
+- TEST   : tidak disentuh di sini (lihat tugas4.classic_eval).
+"""
 import argparse
+import itertools
 import json
 import time
 from pathlib import Path
@@ -6,29 +16,17 @@ from pathlib import Path
 import cv2
 import numpy as np
 from sklearn.cluster import KMeans
+from sklearn.neighbors import KernelDensity
 from sklearn.svm import LinearSVC
 
-from tugas4.classic_rps.features import patch_features
-from tugas4.classic_rps.model import (
-    MAX_SIDE,
-    RPSClassic,
-    RPSConfig,
-    _prep,
-    iou_matrix,
-    make_windows,
-    window_features,
-)
 from tugas4.common.dataset import load_class_names
-from tugas4.common.labels import list_split, load_split
+from tugas4.common.labels import load_split
+from tugas4.classic_rps.features import patch_features
+from tugas4.classic_rps.model import (MAX_SIDE, RPSClassic, RPSConfig, _prep, iou_matrix,
+                                      make_windows, window_features)
 
 rng = np.random.default_rng(0)
 CFG = RPSConfig()
-
-
-def _report_progress(stage, current, total):
-    interval = max(1, total // 10)
-    if current == total or current % interval == 0:
-        print(f"{stage}: {current}/{total} ({current / total:.0%})", flush=True)
 
 
 def _scaled(img, box):
@@ -56,7 +54,7 @@ def _jitter(box, w, h, n):
 
 def build_initial(train, n_cls, anchors, args):
     X, y = [], []
-    for i, (small, box, cls) in enumerate(train, 1):
+    for small, box, cls in train:
         h, w = small.shape[:2]
         for b in [tuple(box)] + _jitter(box, w, h, args.jitter):
             crop = small[b[1]:b[3], b[0]:b[2]]
@@ -68,30 +66,41 @@ def build_initial(train, n_cls, anchors, args):
         pick = cand[rng.choice(len(cand), size=min(args.neg_per_img, len(cand)), replace=False)]
         for bx in pick:
             X.append(patch_features(small[bx[1]:bx[3], bx[0]:bx[2]])); y.append(n_cls)
-        _report_progress("Fitur awal", i, len(train))
     return np.array(X), np.array(y)
 
 
 def mine_hard_negatives(clf, train, n_cls, anchors, args):
     X = []
-    for sample_index, (small, box, _) in enumerate(train, 1):
+    for small, box, _ in train:
         h, w = small.shape[:2]
         wins = make_windows(w, h, anchors, CFG.scales, CFG.stride_frac)
         sc = clf.decision_function(window_features(small, wins))[:, :n_cls].max(1)
         ious = iou_matrix(box, wins)
         neg = np.where((ious < 0.2) & (sc > -0.5))[0]
         neg = neg[np.argsort(-sc[neg])][: args.hard_per_img]
-        for negative_index in neg:
-            b = wins[negative_index]
+        for i in neg:
+            b = wins[i]
             X.append(patch_features(small[b[1]:b[3], b[0]:b[2]]))
-        _report_progress("Hard-negative mining", sample_index, len(train))
     return np.array(X)
 
 
-def valid_accuracy(clf, anchors, names, valid_raw):
-    model = RPSClassic(clf, anchors, names, RPSConfig())
-    ok = sum(model.predict(img, with_visuals=False).label == names[c] for img, c in valid_raw)
-    return ok / max(1, len(valid_raw))
+def fit_position_prior(train, bw=0.07):
+    c = np.array([[(b[0] + b[2]) / 2 / sm.shape[1], (b[1] + b[3]) / 2 / sm.shape[0]] for sm, b, _ in train])
+    kde = KernelDensity(bandwidth=bw).fit(c)
+    return kde, float(kde.score_samples(c).max())
+
+
+def select_on_valid(clf, anchors, names, kde, kde_ref, valid_raw, lp_grid, lf_grid):
+    model = RPSClassic(clf, anchors, names, RPSConfig(), kde, kde_ref)
+    cache = [(model.scan(img), c) for img, c in valid_raw]
+    res = {}
+    for lp, lf in itertools.product(lp_grid, lf_grid):
+        ok = 0
+        for (small, _s, wins, scores, faces), c in cache:
+            cls, *_ = model.decide(wins, scores, small.shape[:2], faces, lp, lf)
+            ok += cls == c
+        res[(lp, lf)] = ok / len(cache)
+    return res
 
 
 def main():
@@ -104,6 +113,8 @@ def main():
     ap.add_argument("--hard-per-img", type=int, default=10)
     ap.add_argument("--mining-rounds", type=int, default=1)
     ap.add_argument("--c-grid", type=float, nargs="+", default=[0.003, 0.01, 0.03, 0.1])
+    ap.add_argument("--lam-prior-grid", type=float, nargs="+", default=[0.0, 0.05, 0.1, 0.2, 0.4])
+    ap.add_argument("--lam-face-grid", type=float, nargs="+", default=[0.0, 0.5, 1.0, 2.0])
     args = ap.parse_args()
 
     root = Path(args.data)
@@ -112,11 +123,9 @@ def main():
     t0 = time.time()
 
     train = []
-    train_total = len(list_split(root, "train"))
-    for i, (_, img, cls, box) in enumerate(load_split(root, "train"), 1):
+    for _, img, cls, box in load_split(root, "train"):
         small, b = _scaled(img, box)
         train.append((small, b, cls))
-        _report_progress("Memuat train", i, train_total)
     print(f"train: {len(train)} citra, kelas={names}", flush=True)
 
     wh = np.array([[b[2] - b[0], b[3] - b[1]] for _, b, _ in train], dtype=np.float32)
@@ -139,25 +148,28 @@ def main():
         clf = fit(0.01)
         print(f"mining ronde {r + 1}: +{len(Xh)} hard negative, {time.time() - t0:.0f}s", flush=True)
 
-    valid_raw = []
-    valid_total = len(list_split(root, "valid"))
-    for i, (_, img, c, _) in enumerate(load_split(root, "valid"), 1):
-        valid_raw.append((img, c))
-        _report_progress("Memuat valid", i, valid_total)
-    scores = {}
+    kde, kde_ref = fit_position_prior(train)
+    valid_raw = [(img, c) for _, img, c, _ in load_split(root, "valid")]
+    table, best = {}, (-1.0, None, None, None)
     for C in args.c_grid:
-        print(f"Menguji C={C} pada valid...", flush=True)
-        scores[C] = valid_accuracy(fit(C), anchors, names, valid_raw)
-        print(f"  C={C}: acc valid={scores[C]:.4f}", flush=True)
-    bestC = max(scores, key=scores.get)
+        res = select_on_valid(fit(C), anchors, names, kde, kde_ref, valid_raw,
+                              args.lam_prior_grid, args.lam_face_grid)
+        base = res[(0.0, 0.0)] if (0.0, 0.0) in res else float("nan")
+        (lp, lf), acc = max(res.items(), key=lambda kv: kv[1])
+        table[C] = {"acc_tanpa_prior_wajah": base, "best_lam_prior": lp, "best_lam_face": lf, "acc": acc}
+        print(f"  C={C}: tanpa prior/wajah={base:.4f} -> terbaik {acc:.4f} (lam_prior={lp}, lam_face={lf})")
+        if acc > best[0]:
+            best = (acc, C, lp, lf)
+    acc, bestC, lp, lf = best
     clf = fit(bestC)
-    print(f"C terbaik={bestC} (valid acc {scores[bestC]:.4f})", flush=True)
+    print(f"terpilih: C={bestC}, lam_prior={lp}, lam_face={lf} (valid acc {acc:.4f})", flush=True)
+    cfg = RPSConfig(lam_prior=lp, lam_face=lf)
 
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-    RPSClassic(clf, anchors, names, RPSConfig()).save(args.out)
+    RPSClassic(clf, anchors, names, cfg, kde, kde_ref).save(args.out)
     Path(args.out).with_suffix(".json").write_text(json.dumps(
-        {"best_C": bestC, "valid_acc": scores, "anchors": anchors.tolist(), "class_names": names,
-         "n_train_features": int(len(X))}, indent=2))
+        {"best_C": bestC, "lam_prior": lp, "lam_face": lf, "valid_acc": table, "anchors": anchors.tolist(), "class_names": names,
+         "n_train_features": len(X)}, indent=2))
     print(f"disimpan -> {args.out} ({time.time() - t0:.0f}s)", flush=True)
 
 

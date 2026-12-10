@@ -2,9 +2,9 @@
   "method": "classic",
   "split": "valid",
   "n_images": 1040,
-  "accuracy": 0.7086538461538462,
-  "macro_f1": 0.7107952803026572,
+  "accuracy": 0.8653846153846154,
+  "macro_f1": 0.8667271094103953,
   "n_failed": 0,
-  "time_ms_mean": 25.181980769230773,
-  "time_ms_median": 24.68
+  "time_ms_mean": 47.84313461538461,
+  "time_ms_median": 46.215
 }

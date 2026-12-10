@@ -1,3 +1,12 @@
+"""Pelatihan metode klasik kartu remi.
+
+    uv run python -m tugas4.classic_cards.train --data data/playing-cards
+
+- TRAIN : lokalisasi + koreksi perspektif -> fitur; augmentasi (rot180 + jitter
+          kecil) hanya di train. Jika lokalisasi gagal pada citra train, crop bbox
+          anotasi dipakai (hanya untuk training, boleh menurut ketentuan).
+- VALID : memilih klasifier & hyperparameter (tidak dipakai melatih).
+"""
 import argparse
 import json
 import time
@@ -43,11 +52,18 @@ def card_from_image(img, box=None):
     return cv2.resize(img[y1:y2, x1:x2], (CARD_W, CARD_H)), loc
 
 
+def quad_iou(loc, box) -> float:
+    q = loc.quad
+    return iou_xyxy((q[:, 0].min(), q[:, 1].min(), q[:, 0].max(), q[:, 1].max()), box) if loc.found else 0.0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/playing-cards")
     ap.add_argument("--out", default="models/classic_cards.joblib")
     ap.add_argument("--jitter", type=int, default=1)
+    ap.add_argument("--min-train-iou", type=float, default=0.5,
+                    help="sampel train dengan IoU(lokalisasi, bbox anotasi) di bawah ini dibuang")
     ap.add_argument("--c-grid", type=float, nargs="+", default=[0.1, 1.0, 10.0])
     args = ap.parse_args()
 

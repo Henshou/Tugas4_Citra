@@ -1,10 +1,32 @@
 {
-  "best_C": 0.1,
+  "best_C": 0.03,
+  "lam_prior": 0.05,
+  "lam_face": 2.0,
   "valid_acc": {
-    "0.003": 0.4057971014492754,
-    "0.01": 0.43478260869565216,
-    "0.03": 0.427536231884058,
-    "0.1": 0.4492753623188406
+    "0.003": {
+      "acc_tanpa_prior_wajah": 0.4057971014492754,
+      "best_lam_prior": 0.0,
+      "best_lam_face": 2.0,
+      "acc": 0.4927536231884058
+    },
+    "0.01": {
+      "acc_tanpa_prior_wajah": 0.43478260869565216,
+      "best_lam_prior": 0.0,
+      "best_lam_face": 2.0,
+      "acc": 0.4927536231884058
+    },
+    "0.03": {
+      "acc_tanpa_prior_wajah": 0.427536231884058,
+      "best_lam_prior": 0.05,
+      "best_lam_face": 2.0,
+      "acc": 0.5144927536231884
+    },
+    "0.1": {
+      "acc_tanpa_prior_wajah": 0.4492753623188406,
+      "best_lam_prior": 0.05,
+      "best_lam_face": 0.0,
+      "acc": 0.4855072463768116
+    }
   },
   "anchors": [
     [
