@@ -5,6 +5,6 @@
   "accuracy": 0.8653846153846154,
   "macro_f1": 0.8667271094103953,
   "n_failed": 0,
-  "time_ms_mean": 47.84313461538461,
-  "time_ms_median": 46.215
+  "time_ms_mean": 55.78701923076923,
+  "time_ms_median": 53.495000000000005
 }
