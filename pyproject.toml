@@ -24,6 +24,7 @@ dependencies = [
 [project.scripts]
 tugas4 = "tugas4:main"
 evaluate = "tugas4.eval.test_eval:main"
+app = "tugas4.gui.app:main"
 
 [build-system]
 requires = ["hatchling"]
